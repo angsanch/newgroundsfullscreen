@@ -14,16 +14,21 @@ function isGame()
 	return (data[0].getAttribute("content") == "Game");
 }
 
-function waitForElement(id) {
+function getGameFrame()
+{
+	return (document.getElementById("ruffle_embed") || document.getElementById("game_drop"));
+}
+
+function waitForGameFrame() {
   return new Promise(resolve => {
-    const el = document.getElementById(id);
-    if (el) return resolve(el);
+    const frame = getGameFrame();
+    if (frame) return resolve(frame);
 
     const observer = new MutationObserver(() => {
-      const el = document.getElementById(id);
-      if (el) {
+      const frame = getGameFrame();
+      if (frame) {
         observer.disconnect();
-        resolve(el);
+        resolve(frame);
       }
     });
 
@@ -38,29 +43,41 @@ function createButton()
 	let button = document.createElement("button");
 	let sym = document.createElement("a");
 
-	waitForElement("iframe_embed").then(wraper => {
-		let inner = wraper.children[0];
-
-		let innerSize = {width: inner.style.width, height: inner.style.height};
+	waitForGameFrame().then(() => {
 		sym.setAttribute("class", "ngmedia-icon-enter-fullscreen");
 		button.setAttribute("style", "background-color: black");
+		button.setAttribute("title", "Fullscreen");
+		button.setAttribute("aria-label", "Fullscreen");
 		button.addEventListener("click", () => {
-			wraper.requestFullscreen().then(() => {
-				innerStyle = {width: inner.style.width, height: inner.style.height};
-				console.log("setter", inner.style.width, innerStyle.width);
-				inner.style.width = "100%";
-				inner.style.height = "100%";
-			});
+			const frame = getGameFrame();
+			if (!frame) {
+				return ;
+			}
+			let request = frame.requestFullscreen || frame.webkitRequestFullscreen;
+			if (request) {
+				let result = request.call(frame);
+				if (result && typeof(result.catch) == "function") {
+					result.catch(() => {});
+				}
+			}
 		});
 		button_area.insertBefore(button, button_area.getElementsByTagName("span")[0]);
 		button.appendChild(sym);
 		document.addEventListener("fullscreenchange", () => {
-			if (document.fullscreenElement === wraper) {
-				console.log("enter", inner.style.width);
-			} else {
-				inner.style.width = innerSize.width;
-				inner.style.height = innerSize.height;
-				console.log("exit", inner.style.width);
+			const frame = getGameFrame();
+			if (!frame || frame.id != "ruffle_embed") {
+				return ;
+			}
+			let type = document.fullscreenElement === frame ? "ngFullscreenEnter" : "ngFullscreenExit";
+			frame.contentWindow.postMessage({type: type}, "*");
+		});
+		window.addEventListener("message", event => {
+			if (event.data?.type != "rufflePlayerReady") {
+				return ;
+			}
+			const frame = getGameFrame();
+			if (frame && frame.id == "ruffle_embed" && document.fullscreenElement === frame) {
+				frame.contentWindow.postMessage({type: "ngFullscreenEnter"}, "*");
 			}
 		});
 	});
