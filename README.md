@@ -1,5 +1,8 @@
 # [Newgrounds Fullscreen](https://addons.mozilla.org/firefox/addon/newgrounds-fullscreen/)
 
+> [!WARNING]
+> This functionality has been natively added in Newgrounds, you should probably use that.
+
 Browser extension that allows to play Newgrounds games in full screen in a standard way.
 
 This is a personal proyect.
